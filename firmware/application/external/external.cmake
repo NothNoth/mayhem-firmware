@@ -264,6 +264,11 @@ set(EXTCPPSRC
 	#adult_toys_controller  144 bytes 
 	external/adult_toys_controller/main.cpp
 	external/adult_toys_controller/ui_adult_toys_controller.cpp
+
+	#frisk
+	external/frisk/main.cpp
+	external/frisk/ui_frisk.cpp
+
 )
 
 set(EXTAPPLIST
@@ -330,4 +335,5 @@ set(EXTAPPLIST
 	bht_tx
 	morse_practice
 	adult_toys_controller
+	frisk
 )
