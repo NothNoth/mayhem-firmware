@@ -45,19 +45,28 @@ void FriskView::focus() {
 FriskView::FriskView(NavigationView& nav)
     : nav_{nav},
     msgCounter(0) {
-    baseband::run_image(portapack::spi_flash::image_tag_fskrx);
+    int bitrate = 25000;
 
+    baseband::run_image(portapack::spi_flash::image_tag_fskrx);
+    //baseband::run_prepared_image(portapack::memory::map::m4_code.base());
+    receiver_model.set_baseband_bandwidth(250000);
+    receiver_model.set_modulation(ReceiverModel::Mode::NarrowbandFMAudio);
+    int sample_rate = receiver_model.sampling_rate();//3072000
+    uint32_t samplePerSymbol = floor((float)(sample_rate) / (float)(bitrate));
     add_children({&rssi, &field_frequency, &text_debug});
     
     field_frequency.set_step(100);
     field_frequency.set_value(868960000);
     text_debug.set("Received pkt: " + to_string_dec_uint(this->msgCounter));
-
-    baseband::set_fsk(25000, 0xFF, 0, 0xFF, 0, 32);
+    
+    baseband::set_fsk(samplePerSymbol, 0x05df8ebd, 4, 0xAAAAAAAA, 4, 128);//122
 
     logger = std::make_unique<FriskLogger>();
     logger->append(logs_dir / u"FRISK.TXT");
     logger->log_raw_data("Starting...");
+    logger->log_raw_data("Sample rate is: "+ to_string_dec_uint(sample_rate));
+    logger->log_raw_data("Samples per symbol: "+ to_string_dec_uint(samplePerSymbol));
+
     receiver_model.enable();
 }
 

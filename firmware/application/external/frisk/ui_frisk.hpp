@@ -90,6 +90,7 @@ class FriskView : public View {
     MessageHandlerRegistration message_handler_packet{
     Message::ID::FSKPacket,
     [this](Message* const p) {
+        logger->log_raw_data("on pkt");
         const auto message = static_cast<const FSKRxPacketMessage*>(p);
         if (message && message->packet)
             this->on_data(message->packet->data, message->packet->dataLen);
