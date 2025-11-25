@@ -27,7 +27,6 @@
 #include "ui_navigation.hpp"
 #include "ui_receiver.hpp"
 #include "ui_freq_field.hpp"
-#include "ui_record_view.hpp"
 #include "app_settings.hpp"
 #include "radio_state.hpp"
 #include "log_file.hpp"
@@ -83,9 +82,6 @@ class FriskView : public View {
     RSSI rssi{
         {   UI_POS_X(0), UI_POS_Y(4), 256, 32},
     };
-
-
-
 
     MessageHandlerRegistration message_handler_packet{
     Message::ID::FSKPacket,

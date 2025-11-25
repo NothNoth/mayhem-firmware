@@ -52,14 +52,18 @@ FriskView::FriskView(NavigationView& nav)
     receiver_model.set_baseband_bandwidth(250000);
     receiver_model.set_modulation(ReceiverModel::Mode::NarrowbandFMAudio);
     int sample_rate = receiver_model.sampling_rate();//3072000
-    uint32_t samplePerSymbol = floor((float)(sample_rate) / (float)(bitrate));
-    add_children({&rssi, &field_frequency, &text_debug});
-    
+    uint32_t samplePerSymbol = ceil((float)(sample_rate) / (float)(bitrate));
+    add_children({
+        &rssi, 
+        &field_frequency, 
+        &text_debug
+    });
+
     field_frequency.set_step(100);
     field_frequency.set_value(868960000);
     text_debug.set("Received pkt: " + to_string_dec_uint(this->msgCounter));
     
-    baseband::set_fsk(samplePerSymbol, 0x05df8ebd, 4, 0xAAAAAAAA, 4, 128);//122
+    baseband::set_fsk(samplePerSymbol, 0x05df8ebd, 4, 0xAAAAAAAA, 8, 16);//122
 
     logger = std::make_unique<FriskLogger>();
     logger->append(logs_dir / u"FRISK.TXT");
