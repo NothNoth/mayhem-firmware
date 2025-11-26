@@ -66,6 +66,12 @@ class FriskView : public View {
 
     std::unique_ptr<FriskLogger> logger{};
 
+    RFAmpField field_rf_amp{
+        {13 * 8, UI_POS_Y(0)}};
+    LNAGainField field_lna{
+        {15 * 8, UI_POS_Y(0)}};
+    VGAGainField field_vga{
+        {18 * 8, UI_POS_Y(0)}};
     //Show/Set frequency
     RxFrequencyField field_frequency{
         {UI_POS_X(0), UI_POS_Y(0)},
