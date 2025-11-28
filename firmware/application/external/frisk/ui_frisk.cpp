@@ -26,6 +26,7 @@
 #include "file.hpp"
 #include "oversample.hpp"
 #include "ui_font_fixed_8x16.hpp"
+#include "ui_spectrum.hpp"
 #include "file_path.hpp"
 
 using namespace portapack;
@@ -34,10 +35,10 @@ using namespace ui;
 namespace ui::external_app::frisk {
 
 const uint32_t bitrate = 25000;// According to https://github.com/fabriceangerard/frisquet-mqtt/tree/main
-const uint32_t bandwidth = 166000;
-const uint32_t frequency = 868960000;
+const uint32_t default_sample_rate = 1750000;//166000;
+const uint32_t frequency = 868960000; //868,96MHz
 
-#define _FSK_PROMISC
+//#define _FSK_PROMISC
 
 #ifdef _FSK_PROMISC
 const uint32_t syncWord = 0xFFFFFFFF;
@@ -45,6 +46,8 @@ const uint32_t syncWord = 0xFFFFFFFF;
 const uint32_t syncWord = 0x05df8ebd;
 #endif
 
+
+#define TARGET_SAMPLE_RATE 250000
 void FriskLogger::log_raw_data(const std::string& data) {
     log_file.write_entry(data);
 }
@@ -52,39 +55,64 @@ void FriskLogger::log_raw_data(const std::string& data) {
 void FriskView::focus() {
     field_frequency.focus();
 }
+void FriskView::updateSampleRate(int32_t sr) {
+    receiver_model.disable();
+    baseband::set_sample_rate(sr, get_oversample_rate(sr));
+    receiver_model.set_sampling_rate(get_actual_sample_rate(sr));
+    receiver_model.set_baseband_bandwidth(filter_bandwidth_for_sampling_rate(sr));
+    receiver_model.set_target_frequency(frequency);
+    //receiver_model.set_modulation(ReceiverModel::Mode::NarrowbandFMAudio);
+
+    uint32_t samplePerSymbol = ceil((float)(sr) / (float)(bitrate));
+    receiver_model.enable();
+    baseband::set_fsk(samplePerSymbol, syncWord, 4, 0xAAAAAAAA, 8, 16);//122
+    currentSampleRate = sr;
+
+    if (logger) {
+        logger->log_raw_data("Sample rate is: "+ to_string_dec_uint(currentSampleRate));
+        logger->log_raw_data("Samples per symbol: "+ to_string_dec_uint(samplePerSymbol));
+    }
+}
 
 FriskView::FriskView(NavigationView& nav)
     : nav_{nav},
-    msgCounter(0) {
+    msgCounter(0),
+    currentSampleRate(default_sample_rate) {
 
     //Use FSK rx image
     baseband::run_image(portapack::spi_flash::image_tag_fskrx);
-    receiver_model.initialize();
-    receiver_model.set_baseband_bandwidth(bandwidth);
-    //receiver_model.set_modulation(ReceiverModel::Mode::NarrowbandFMAudio);
-    int sample_rate = receiver_model.sampling_rate();//3072000
-    uint32_t samplePerSymbol = ceil((float)(sample_rate) / (float)(bitrate));
-    field_frequency.set_step(100);
-    field_frequency.set_value(frequency);
     
-    baseband::set_fsk(samplePerSymbol, syncWord, 4, 0xAAAAAAAA, 8, 16);//122
+    receiver_model.initialize();
+    updateSampleRate(currentSampleRate);
 
+    sampleRate.set_value(default_sample_rate);
+    sampleRate.on_change = [this](int32_t v) {
+        updateSampleRate(v);
+        if (logger)
+            logger->log_raw_data("Bw set to " + to_string_dec_uint(v));
+    };
+    
     //Setup UI
     add_children({
+        &text_freq,
         &field_frequency, 
+        &text_rf_amp,
         &field_rf_amp,
+        &text_lna,
         &field_lna,
+        &text_vga,
         &field_vga,
+        &text_sample_rate,
+        &sampleRate,
+        &text_debug,
         &rssi, 
-        &text_debug
     });
-
+    field_frequency.set_step(100);
+    field_frequency.set_value(frequency);
     text_debug.set("Received pkt: " + to_string_dec_uint(this->msgCounter));
     logger = std::make_unique<FriskLogger>();
     logger->append(logs_dir / u"FRISK.TXT");
     logger->log_raw_data("Starting...");
-    logger->log_raw_data("Sample rate is: "+ to_string_dec_uint(sample_rate));
-    logger->log_raw_data("Samples per symbol: "+ to_string_dec_uint(samplePerSymbol));
 
     receiver_model.enable();
 }

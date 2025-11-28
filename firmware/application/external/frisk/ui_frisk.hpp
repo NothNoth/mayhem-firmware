@@ -56,6 +56,7 @@ class FriskView : public View {
 
    private:
     void on_data(uint8_t* data, uint16_t dataLen);
+    void updateSampleRate(int32_t sr);
 
     NavigationView& nav_;
     RxRadioState radio_state_{};
@@ -63,30 +64,66 @@ class FriskView : public View {
     app_settings::SettingsManager settings_{
         "rx_frisk", app_settings::Mode::RX};
     int msgCounter;
+    int32_t currentSampleRate;
 
     std::unique_ptr<FriskLogger> logger{};
 
-    RFAmpField field_rf_amp{
-        {13 * 8, UI_POS_Y(0)}};
-    LNAGainField field_lna{
-        {15 * 8, UI_POS_Y(0)}};
-    VGAGainField field_vga{
-        {18 * 8, UI_POS_Y(0)}};
     //Show/Set frequency
+    Text text_freq{
+        {UI_POS_X(0), UI_POS_Y(0), 4*8, 16},
+        "Freq"
+    };
     RxFrequencyField field_frequency{
-        {UI_POS_X(0), UI_POS_Y(0)},
+        {UI_POS_X(8), UI_POS_Y(0)},
         nav_
     };
 
-        //Debug text
+    //RF Amp
+    Text text_rf_amp{
+        {UI_POS_X(0), UI_POS_Y(1), 6*8, 16},
+        "rf amp"
+    };
+    RFAmpField field_rf_amp{
+        {UI_POS_X(8), UI_POS_Y(1)}};
+
+    //LNA
+    Text text_lna{
+        {UI_POS_X(0), UI_POS_Y(2), 3*8, 16},
+        "lna"
+    };
+    LNAGainField field_lna{
+        {UI_POS_X(8), UI_POS_Y(2)}};
+
+    //VGA
+    Text text_vga{
+        {UI_POS_X(0), UI_POS_Y(3), 3*8, 16},
+        "vga"
+    };
+    VGAGainField field_vga{
+        {UI_POS_X(8), UI_POS_Y(3)}};
+    
+
+    //bandwidth
+    Text text_sample_rate{
+        {UI_POS_X(0), UI_POS_Y(4), 3*8, 16},
+        "SampleRate"
+    };
+    NumberField sampleRate{
+        {UI_POS_X(12), UI_POS_Y(4)},
+        8,
+        {25000, 10000000},
+        10000,
+        ' '};
+
+    //Debug text
     Text text_debug{
-        {UI_POS_X(0), UI_POS_Y(1), screen_width, 16},
+        {UI_POS_X(0), UI_POS_Y(5), screen_width, 16},
         LanguageHelper::currentMessages[LANG_DEBUG]
     };
 
     //Show RSSI
     RSSI rssi{
-        {   UI_POS_X(0), UI_POS_Y(4), 256, 32},
+        {   UI_POS_X(0), UI_POS_Y(6), screen_width, 32},
     };
 
     MessageHandlerRegistration message_handler_packet{
