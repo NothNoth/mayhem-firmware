@@ -105,7 +105,7 @@ class FriskView : public View {
 
     //bandwidth
     Text text_sample_rate{
-        {UI_POS_X(0), UI_POS_Y(4), 3*8, 16},
+        {UI_POS_X(0), UI_POS_Y(4), 10*8, 16},
         "SampleRate"
     };
     NumberField sampleRate{
@@ -123,7 +123,7 @@ class FriskView : public View {
 
     //Show RSSI
     RSSI rssi{
-        {   UI_POS_X(0), UI_POS_Y(6), screen_width, 32},
+        {   UI_POS_X(0), UI_POS_Y(6), screen_width, 16},
     };
 
     MessageHandlerRegistration message_handler_packet{

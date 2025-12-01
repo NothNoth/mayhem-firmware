@@ -38,7 +38,7 @@ const uint32_t bitrate = 25000;// According to https://github.com/fabriceangerar
 const uint32_t default_sample_rate = 1750000;//166000;
 const uint32_t frequency = 868960000; //868,96MHz
 
-//#define _FSK_PROMISC
+#define _FSK_PROMISC
 
 #ifdef _FSK_PROMISC
 const uint32_t syncWord = 0xFFFFFFFF;
@@ -47,7 +47,6 @@ const uint32_t syncWord = 0x05df8ebd;
 #endif
 
 
-#define TARGET_SAMPLE_RATE 250000
 void FriskLogger::log_raw_data(const std::string& data) {
     log_file.write_entry(data);
 }
@@ -55,18 +54,24 @@ void FriskLogger::log_raw_data(const std::string& data) {
 void FriskView::focus() {
     field_frequency.focus();
 }
-void FriskView::updateSampleRate(int32_t sr) {
+void FriskView::updateSampleRate(int32_t newSampleRate) {
+    //Stop previous receiver
     receiver_model.disable();
-    baseband::set_sample_rate(sr, get_oversample_rate(sr));
-    receiver_model.set_sampling_rate(get_actual_sample_rate(sr));
-    receiver_model.set_baseband_bandwidth(filter_bandwidth_for_sampling_rate(sr));
+
+    //Setup new one
+    baseband::set_sample_rate(newSampleRate, get_oversample_rate(snewSampleRater));
+    receiver_model.set_sampling_rate(get_actual_sample_rate(newSampleRate));
+    receiver_model.set_baseband_bandwidth(filter_bandwidth_for_sampling_rate(newSampleRate));
     receiver_model.set_target_frequency(frequency);
     //receiver_model.set_modulation(ReceiverModel::Mode::NarrowbandFMAudio);
 
-    uint32_t samplePerSymbol = ceil((float)(sr) / (float)(bitrate));
+    //Compute sample per symbol
+    uint32_t samplePerSymbol = ceil((float)(newSampleRate) / (float)(bitrate));
     receiver_model.enable();
     baseband::set_fsk(samplePerSymbol, syncWord, 4, 0xAAAAAAAA, 8, 16);//122
-    currentSampleRate = sr;
+    baseband::set_fsk_data(128, samplePerSymbol, 4000, 256); //FIXME : not fully sure what it is
+
+    currentSampleRate = newSampleRate;
 
     if (logger) {
         logger->log_raw_data("Sample rate is: "+ to_string_dec_uint(currentSampleRate));
@@ -79,12 +84,19 @@ FriskView::FriskView(NavigationView& nav)
     msgCounter(0),
     currentSampleRate(default_sample_rate) {
 
+    //Setup logs
+    logger = std::make_unique<FriskLogger>();
+    logger->append(logs_dir / u"FRISK.TXT");
+    logger->log_raw_data("Starting...");
+
     //Use FSK rx image
     baseband::run_image(portapack::spi_flash::image_tag_fskrx);
     
+    //Setup default RF config
     receiver_model.initialize();
     updateSampleRate(currentSampleRate);
 
+    //When changing sample rate, update receiver and baseband
     sampleRate.set_value(default_sample_rate);
     sampleRate.on_change = [this](int32_t v) {
         updateSampleRate(v);
@@ -110,11 +122,6 @@ FriskView::FriskView(NavigationView& nav)
     field_frequency.set_step(100);
     field_frequency.set_value(frequency);
     text_debug.set("Received pkt: " + to_string_dec_uint(this->msgCounter));
-    logger = std::make_unique<FriskLogger>();
-    logger->append(logs_dir / u"FRISK.TXT");
-    logger->log_raw_data("Starting...");
-
-    receiver_model.enable();
 }
 
 void FriskView::on_data(uint8_t* data, uint16_t dataLen) {
